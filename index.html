@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Jeton Salonu</title>
+<meta name="claude:search" content="Eski oyun siteleri tarzında, tarayıcıda oynanan altı mini oyun: bota karşı raket (pong tarzı), labirentte peynir toplama, on bölümlük düşen bloklar, botlara karşı fitilli fıçı oyunu, beş bölümlük uzay filosu ve seken bilyelerle çini kırma. Siyah zeminli, sade bir sayfada her oyun, üstünde adı yazan bir kutuda durur; kutuya tıklayınca oyun açılır. Klavye, fare ve dokunmatik destekler.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--fon:#000;--kutu:#0b0d0e;--cizgi:#47535b;--bar:#3f5569;--acik:#1d2225;--yazi:#d3d9dc;--link:#8fb6d3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--fon);color:var(--yazi);font:14px/1.5 Verdana,Tahoma,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd{margin:0}
+a{color:var(--link)}a:hover{color:#fff}
+[hidden]{display:none!important}
+:focus-visible{outline:2px dotted var(--yazi);outline-offset:2px}
+.sayfa{max-width:920px;margin:12px auto;background:var(--kutu);border:1px solid var(--cizgi)}
+.ust{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;padding:14px 16px;background:var(--bar);color:#fff}
+.ust h1{font:bold 28px/1.2 "Trebuchet MS",Verdana,sans-serif}.ust a{color:#fff;text-decoration:none}
+.menu{display:flex;flex-wrap:wrap;gap:0 18px;padding:4px 16px;background:var(--acik);border-bottom:1px solid var(--cizgi)}
+.menu a{padding:5px 0}.menu a[aria-current]{color:var(--yazi);font-weight:bold;text-decoration:none}
+.kutu{background:#14181a;border:1px solid var(--cizgi)}
+.kutu>h2,.kutu>h3{padding:5px 9px;background:var(--bar);color:#fff;font:bold 14px/1.5 Verdana,Tahoma,Arial,sans-serif}
+.ic{padding:9px}
+button,.dugme{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 14px;border:2px outset #6b7a84;border-radius:0;background:#2b3338;color:var(--yazi);font:14px/20px Verdana,Tahoma,Arial,sans-serif;text-align:center;cursor:pointer}
+button:active,button[aria-pressed=true]{border-style:inset;background:var(--bar);color:#fff}
+canvas{image-rendering:pixelated}
+.alt{padding:10px 16px;border-top:1px solid var(--cizgi);background:var(--acik);text-align:center;font-size:13px}
+@media(max-width:940px){.sayfa{margin-block:0;border-width:0}}
+@media(pointer:coarse){button,.dugme{min-height:44px}.menu a{padding:9px 0}}
+</style>
+</head>
+<body>
+<div class="sayfa">
+<header class="ust"><h1><a href="#ana">Jeton Salonu</a></h1><p>Tarayıcıda oynanan altı klasik oyun</p></header>
+<nav class="menu" id="menu"></nav>
+
+<!-- ============ ANA SAYFA ============ -->
+<main id="ana">
+<style>
+#ana{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:12px;align-items:start}
+.yan,.orta{display:grid;gap:12px}
+.oyunlar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.oyunlar .kutu{display:flex;flex-direction:column;text-align:center;color:var(--yazi);text-decoration:none}
+.oyunlar .kutu:hover{border-color:var(--yazi)}
+.oyunlar h2{text-align:left}
+.oyunlar .ic{display:flex;flex-direction:column;align-items:center;gap:7px;flex:1}
+.oyunlar canvas{width:min(100%,160px);aspect-ratio:4/3;border:1px solid var(--cizgi)}
+.oyunlar p{flex:1}
+.liste{width:100%;border-collapse:collapse}.liste td{padding:3px 0;border-bottom:1px dotted var(--cizgi)}.liste tr:last-child td{border:0}.liste td+td{text-align:right}
+.zeka{display:grid;gap:8px}
+@media(max-width:800px){.oyunlar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#ana{grid-template-columns:minmax(0,1fr)}.orta{order:-1}}
+</style>
+<div class="yan">
+  <section class="kutu"><h2>Rekorların</h2><div class="ic"><table class="liste" id="rekorlar"></table></div></section>
+  <section class="kutu"><h2>Tuşlar</h2><div class="ic"><table class="liste"><tr><td>Hareket</td><td>Oklar, WASD</td></tr><tr><td>Ateş, döndür</td><td>Boşluk</td></tr><tr><td>Duraklat</td><td>P</td></tr><tr><td>Ses</td><td>M</td></tr></table></div></section>
+</div>
+<div class="orta">
+  <div class="oyunlar" id="oyunlar"></div>
+  <section class="kutu"><h2>Rakipler nasıl düşünüyor?</h2><div class="ic zeka">
+    <p><b>Raket botu:</b> Topun duvardan nasıl sekeceğini önceden hesaplar. Zorluk arttıkça daha hızlı tepki verir ve daha az yanılır.</p>
+    <p><b>Dört kedi:</b> Biri peşinden koşar, biri önünü keser, biri en yakın büyük peyniri bekler, biri de rastgele dolaşır.</p>
+    <p><b>Köstebek botlar:</b> Her adımda patlama haritası çıkarır. Kaçacak güvenli bir kare bulamazsa fıçı bırakmaz.</p>
+  </div></section>
+</div>
+</main>
+
+<!-- ============ OYUN PENCERESİ ============ -->
+<main id="oyun" hidden>
+<style>
+#oyun{padding:12px}
+.pencere{width:fit-content;max-width:100%;margin-inline:auto}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:6px 9px;background:var(--acik);border-bottom:1px solid var(--cizgi)}
+.hud dl{display:flex;flex-wrap:wrap;gap:0 16px;flex:1}.hud dl div{display:flex;gap:6px}.hud dd{font-weight:bold;font-variant-numeric:tabular-nums}
+.hud span{display:flex;gap:6px}
+.ekran{position:relative;width:min(100%,calc(var(--w)*1px),max(300px,calc((100dvh - 130px)*var(--ar))));margin:9px auto}
+.ekran canvas{display:block;width:100%;aspect-ratio:var(--ar);touch-action:none;outline:1px solid var(--cizgi)}
+.perde{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:#000000a6}
+.perde .kutu{width:min(100%,300px);text-align:center}.perde h3{text-align:left}
+.perde .ic div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.altbilgi{max-width:640px;margin-inline:auto;padding:0 9px 10px;display:grid;gap:10px}
+.secim{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.secim b{margin-right:6px}.secim button{padding-inline:10px;min-width:36px}
+.pad{display:none;justify-content:space-between;align-items:center;max-width:400px;margin:12px auto;padding-inline:9px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad .yon{display:grid;grid-template:repeat(3,52px)/repeat(3,52px)}
+.pad button{padding:0;display:grid;place-items:center;touch-action:none}
+.pad .yon button::before{content:"";width:18px;height:16px;background:var(--yazi);clip-path:polygon(50% 0,100% 100%,0 100%)}
+[data-k=up]{grid-area:1/2}[data-k=left]{grid-area:2/1}[data-k=right]{grid-area:2/3}[data-k=down]{grid-area:3/2}
+[data-k=left]::before{rotate:-90deg}[data-k=right]::before{rotate:90deg}[data-k=down]::before{rotate:180deg}
+.pad .ates{width:92px;height:92px;font-weight:bold}
+@media(pointer:coarse){.pad{display:flex}.ekran{width:min(100%,calc(var(--w)*1px))}}
+@media(max-width:600px){#oyun{padding:6px}}
+</style>
+<div class="kutu pencere">
+  <h2 id="ad"></h2>
+  <div class="hud"><dl id="hud"></dl><span><button id="dur">Duraklat</button><button id="ses">Ses açık</button></span></div>
+  <div class="ekran"><canvas id="tuval" tabindex="-1"></canvas><div class="perde" id="perde"><div class="kutu"><h3></h3><div class="ic"><p></p><div></div></div></div></div></div>
+  <div class="pad" id="pad"><div class="yon"><button data-k="up" aria-label="Yukarı"></button><button data-k="left" aria-label="Sol"></button><button data-k="right" aria-label="Sağ"></button><button data-k="down" aria-label="Aşağı"></button></div><button class="ates" data-k="fire"></button></div>
+  <div class="altbilgi"><div class="secim"><b id="secimAd"></b><span id="secenek" style="display:contents"></span></div><p id="nasil"></p></div>
+</div>
+</main>
+<footer class="alt">Örnek portfolyo projesi. HTML, CSS ve JavaScript ile, oyun kütüphanesi kullanılmadan yazıldı. Oynanış klasik oyunlardan esinlenir; isimler, haritalar ve çizimler bu siteye özgüdür.</footer>
+</div>
+
+<script>
+/* =====================================================================
+   1) YARDIMCILAR
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const NAMED = { up: DIRS[0], right: DIRS[1], down: DIRS[2], left: DIRS[3] };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* Canvas çizim yardımcıları: g = 2D bağlamı */
+const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+const oval = (g, x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
+const ROUND = 0; /* köşe yuvarlaklığı: 0 = eski tarz keskin kutular, 1 = yuvarlak */
+const box = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r * ROUND); g.fill(); };
+const poly = (g, p, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
+const line = (g, p, c, w = 2) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+const text = (g, s, x, y, size, c, align = 'center') => { g.fillStyle = c; g.font = `bold ${size * .9}px Verdana, Tahoma, Arial, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+const at = (g, x, y, angle, scale, draw) => { g.save(); g.translate(x, y); g.rotate(angle); g.scale(scale, scale); draw(); g.restore(); };
+
+/* Izgarada kareden kareye yürüyen varlık (fare, kediler, köstebekler).
+   c,r = bulunduğu kare; dx,dy = yön; p = sonraki kareye ilerleme (0..1) */
+class Walker {
+  constructor(c, r, speed, cols = 0) { Object.assign(this, { c, r, speed, cols, dx: 0, dy: 0, p: 0, face: [1, 0] }); }
+  get x() { return this.c + this.dx * this.p; }
+  get y() { return this.r + this.dy * this.p; }
+  get tc() { return Math.round(this.x); }
+  get tr() { return Math.round(this.y); }
+  get moving() { return this.dx || this.dy; }
+  go(d) { [this.dx, this.dy] = d; if (this.moving) this.face = d; }
+  arrive() { this.c += this.dx; this.r += this.dy; if (this.cols) this.c = (this.c + this.cols) % this.cols; }
+  turnBack() { const d = [-this.dx, -this.dy]; this.arrive(); this.go(d); this.p = 1 - this.p; }
+  /* choose(this): kareye varınca gidilecek yönü döndürür, [0,0] = dur */
+  step(dt, choose) {
+    if (!this.moving) { this.p = 0; this.go(choose(this)); if (!this.moving) return; }
+    this.p += this.speed * dt;
+    if (this.p >= 1) { const over = this.p - 1; this.arrive(); this.p = 0; this.go(choose(this)); this.p = this.moving ? over : 0; }
+  }
+}
+
+/* Kısa ömürlü parçacıklar (patlama, kırılma) */
+const makeSparks = () => {
+  const list = [];
+  return {
+    burst(x, y, c, n = 10, v = 120) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(v * .3, v); list.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: rnd(.25, .6), c }); } },
+    update(dt) { for (let i = list.length; i--;) { const p = list[i]; p.x += p.vx * dt; p.y += p.vy * dt; if ((p.t -= dt) <= 0) list.splice(i, 1); } },
+    draw(g) { for (const p of list) disc(g, p.x, p.y, 1 + p.t * 5, p.c); }
+  };
+};
+
+/* =====================================================================
+   2) OYUNLAR
+   Her oyun: { ad, kisa, nasil, w, h, secim, create(opt, api, carry), demo(g, t) }
+   create() -> { update(dt), draw(g), press(k)?, pointer(tip, x, y)? }
+   ===================================================================== */
+const GAMES = {};
+
+/* ---------- RAKET: bota karşı masa oyunu ---------- */
+{
+  const W = 640, H = 400, PW = 14, PH = 78, LX = 26, RX = W - 26, R = 8, WIN = 7;
+  const BOT = [{ speed: 170, err: 88, react: .34 }, { speed: 250, err: 62, react: .2 }, { speed: 360, err: 54, react: .1 }];
+  const table = (g, w, h, k) => {
+    g.fillStyle = '#56796c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#56796c'; g.fillRect(0, h / 2, w, h / 2);
+    g.strokeStyle = '#e0f5ed'; g.lineWidth = 3 * k; g.strokeRect(10 * k, 10 * k, w - 20 * k, h - 20 * k);
+    for (let y = 14 * k; y < h - 14 * k; y += 18 * k) box(g, w / 2 - 2 * k, y, 4 * k, 9 * k, 2 * k, '#e0f5edaa');
+  };
+  const bat = (g, x, y, k, c, side) => {
+    box(g, x - 7 * k + 3 * k, y - PH / 2 * k + 6 * k, PW * k, PH * k, 7 * k, '#435f55');
+    box(g, x - 7 * k, y - PH / 2 * k, PW * k, PH * k, 7 * k, '#cbb08e');
+    box(g, x + (side < 0 ? -1 : -7) * k, y - PH / 2 * k + 3 * k, 8 * k, (PH - 6) * k, 5 * k, c);
+  };
+  GAMES.raket = {
+    ad: 'Raket', kisa: 'Bota karşı 7 sayı', w: W, h: H, secim: { ad: 'Zorluk', liste: ['Kolay', 'Orta', 'Zor'], ilk: 1 },
+    nasil: 'Yukarı ve aşağı oklarla ya da W ve S ile raketini oynat; fareyle veya parmağınla da sürükleyebilirsin. Topa raketin ucuyla vurursan daha keskin açıyla gider. 7 sayıya ilk ulaşan kazanır.',
+    create(opt, api) {
+      const bot = BOT[opt], me = { y: H / 2, n: 0 }, pc = { y: H / 2, n: 0, aim: H / 2, t: 0 };
+      const ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, v: 0 }, trail = [];
+      let wait = 1, serve = pick([-1, 1]), mouse = null, rally = 0;
+      const hud = () => api.hud({ Sen: me.n, Bot: pc.n });
+      const reset = dir => { Object.assign(ball, { x: W / 2, y: rnd(120, H - 120), vx: 0, vy: 0 }); wait = .9; serve = dir; rally = 0; mouse = null; };
+      hud();
+      /* Topun x=RX hizasına hangi yükseklikte varacağını, duvar sekmeleriyle birlikte bulur */
+      const predict = () => {
+        const span = H - 20 - 2 * R; let y = ball.y - 10 - R + ball.vy * (RX - ball.x) / ball.vx;
+        y = ((y % (2 * span)) + 2 * span) % (2 * span);
+        return (y > span ? 2 * span - y : y) + 10 + R;
+      };
+      const hit = (p, dir) => {
+        const rel = clamp((ball.y - p.y) / (PH / 2), -1, 1), a = rel * .95;
+        ball.v = Math.min(ball.v * 1.05, 800); ball.vx = dir * Math.cos(a) * ball.v; ball.vy = Math.sin(a) * ball.v;
+        rally++; pc.t = 0; api.beep(dir > 0 ? 440 : 330, .06);
+        if (dir > 0) api.add(10);
+      };
+      const point = (p, dir) => {
+        p.n++; hud(); api.beep(p === me ? 660 : 160, .25, 'triangle');
+        if (p === me) api.add(100);
+        if (p.n >= WIN) api.end(p === me, { metin: `Maç ${me.n}-${pc.n} bitti.` }); else reset(dir);
+      };
+      return {
+        update(dt) {
+          const k = (api.held('down') ? 1 : 0) - (api.held('up') ? 1 : 0);
+          if (k) { mouse = null; me.y += k * 430 * dt; } else if (mouse != null) me.y += clamp(mouse - me.y, -900 * dt, 900 * dt);
+          me.y = clamp(me.y, 12 + PH / 2, H - 12 - PH / 2);
+          if ((pc.t -= dt) <= 0) { pc.t = bot.react; pc.aim = ball.vx > 0 && ball.x > W * .25 ? predict() + rnd(-1, 1) * bot.err : H / 2; }
+          pc.y = clamp(pc.y + clamp(pc.aim - pc.y, -bot.speed * dt, bot.speed * dt), 12 + PH / 2, H - 12 - PH / 2);
+          trail.unshift([ball.x, ball.y]); trail.length = Math.min(trail.length, 9);
+          if (wait > 0) { if ((wait -= dt) <= 0) { ball.v = 320; const a = rnd(-.5, .5); ball.vx = serve * Math.cos(a) * 320; ball.vy = Math.sin(a) * 320; } return; }
+          ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+          if (ball.y < 10 + R || ball.y > H - 10 - R) { ball.y = clamp(ball.y, 10 + R, H - 10 - R); ball.vy *= -1; api.beep(220, .03); }
+          const near = p => Math.abs(ball.y - p.y) < PH / 2 + R;
+          if (ball.vx < 0 && ball.x < LX + 7 + R && ball.x > LX - 8 && near(me)) { ball.x = LX + 7 + R; hit(me, 1); }
+          if (ball.vx > 0 && ball.x > RX - 7 - R && ball.x < RX + 8 && near(pc)) { ball.x = RX - 7 - R; hit(pc, -1); }
+          if (ball.x < -20) point(pc, -1); else if (ball.x > W + 20) point(me, 1);
+        },
+        draw(g) {
+          table(g, W, H, 1);
+          text(g, me.n, W / 2 - 70, 58, 52, '#e0f5ed55'); text(g, pc.n, W / 2 + 70, 58, 52, '#e0f5ed55');
+          if (rally > 5) text(g, `${rally} vuruş`, W / 2, H - 34, 16, '#c9ac6a');
+          trail.forEach(([x, y], i) => disc(g, x, y, R * (1 - i / 10), '#c9ac6a33'));
+          oval(g, ball.x + 4, ball.y + 8, R, R * .7, '#435f5599'); disc(g, ball.x, ball.y, R, '#c9ac6a'); disc(g, ball.x - 2, ball.y - 3, 2.5, '#f2e7d7');
+          bat(g, LX, me.y, 1, '#b86b59', -1); bat(g, RX, pc.y, 1, '#49406a', 1);
+        },
+        pointer(type, x, y) { if (type !== 'up') mouse = y; },
+        bot: { me, pc, ball }
+      };
+    },
+    demo(g, t) {
+      table(g, 160, 120, .5);
+      const tri = (v, a, b) => { const s = b - a, m = ((v % (2 * s)) + 2 * s) % (2 * s); return a + (m > s ? 2 * s - m : m); };
+      const x = tri(t * 70, 20, 140), y = tri(t * 46 + 20, 14, 106);
+      bat(g, 13, clamp(y, 26, 94), .55, '#b86b59', -1); bat(g, 147, clamp(y * .8 + 12, 26, 94), .55, '#49406a', 1);
+      disc(g, x, y, 5, '#c9ac6a');
+    }
+  };
+}
+
+/* ---------- PEYNİR PEŞİNDE: labirentte fare ve kediler ---------- */
+{
+  const N = 19, S = 26, Z = N * S;
+  const MAPS = [
+    { ad: 'Kiler', floor: '#ceb685', wall: '#765440', top: '#987058', mark: '#85604b', crumb: '#8a5b41', cell: [
+      '###################', '#.....#.....#.....#', '#.#.#.#.###.#.#.#.#', '#...#.#.....#.#...#', '#.#.#.###.###.#.#.#', '#...#.........#...#', '#.#.#.###.###.#.#.#', '#.#.............#.#', '#.#####.###.#####.#', '#.....#.....#.....#', '###.#.#######.#.###', '#.................#', '#.#####.#.#.#####.#', '#.................#', '#.###############.#', '#.#.............#.#', '#.#.#####.#####.#.#', '#.................#', '###################'] },
+    { ad: 'Mutfak', floor: '#ebe6dc', wall: '#386570', top: '#4e858f', mark: '#72a4ab', crumb: '#ad784c', cell: [
+      '###################', '#.................#', '#.#.###.#.#.###.#.#', '#.#.....#.#.....#.#', '#.###.###.###.###.#', '#.....#.....#.....#', '#.#####.#.#.#####.#', '#.#...#.....#...#.#', '#.#.#.#.###.#.#.#.#', '..#...#.....#...#..', '#.###.#.#.#.#.###.#', '#...#.........#...#', '#.#.#.#######.#.#.#', '#.#.#.........#.#.#', '#.#.#.#.#.#.#.#.#.#', '#.#.....#.#.....#.#', '#.#.###.#.#.###.#.#', '#.................#', '###################'] },
+    { ad: 'Çatı arası', floor: '#453c5d', wall: '#6f4f68', top: '#9c728b', mark: '#856179', crumb: '#ddc893', cell: [
+      '###################', '#.................#', '#.#####.#.#.#####.#', '#.......#.#.......#', '#.#.###.#.#.###.#.#', '#.................#', '#.#.###.#.#.###.#.#', '#...#.........#...#', '#.#.#.#.###.#.#.#.#', '..#.#.#.....#.#.#..', '#.#.#.#.#.#.#.#.#.#', '#...#...#.#...#...#', '#####.###.###.#####', '#.....#.....#.....#', '#.###.#.###.#.###.#', '#.....#.....#.....#', '#.#.###.#.#.###.#.#', '#.................#', '###################'] }];
+  const CATS = ['#b86b59', '#34343c', '#bd9962', '#e9e7e2'];
+  const wedge = (g, x, y, s) => at(g, x, y, 0, s, () => { line(g, [-11, 5, 10, -8, 11, 5, 11, 10, -11, 10, -11, 5], '#4a3a28', 3); poly(g, [-11, 5, 10, -8, 11, 5], '#f3e2a4'); poly(g, [-11, 5, 11, 5, 11, 10, -11, 10], '#d9a441'); disc(g, 4, 0, 2, '#b28e4f'); disc(g, -2, 7.5, 1.6, '#a07942'); disc(g, 7, 7.5, 1.4, '#a07942'); });
+  const mouse = (g, x, y, s, a, t) => at(g, x, y, a, s, () => {
+    line(g, [-9, 0, -14, Math.sin(t * 9) * 3, -20, Math.sin(t * 9 + 1) * 5], '#cfa5ab', 2.4);
+    oval(g, -1, 0, 11, 8, '#767287'); oval(g, -1, -1, 9, 5.5, '#8e8aa1'); oval(g, 8, 0, 7, 5.6, '#8e8aa1');
+    for (const k of [-1, 1]) { disc(g, 3, k * 7, 4.8, '#767287'); disc(g, 3.6, k * 7, 2.9, '#ddb2b8'); disc(g, 10, k * 2.8, 1.4, '#23292d'); }
+    disc(g, 15, 0, 1.9, '#d3919a');
+  });
+  const cat = (g, x, y, s, c, face, mood, t) => at(g, x, y + Math.sin(t * 10) * .8, 0, s, () => {
+    if (mood === 'back') { for (const [a, b] of [[-5, -5], [0, -8], [5, -5]]) disc(g, a, b, 2.4, '#f2e7d7aa'); oval(g, 0, 2, 5.5, 4.5, '#f2e7d7aa'); return; }
+    const sc = mood === 'scared', col = sc ? '#bdccdd' : c, dark = sc ? '#9badc0' : '#0003', ear = sc ? -7 : -14;
+    poly(g, [-11, -3, -10, ear, -2, -8], col); poly(g, [11, -3, 10, ear, 2, -8], col);
+    poly(g, [-9, -5, -8.6, ear + 4, -4, -8], '#ddb2b8'); poly(g, [9, -5, 8.6, ear + 4, 4, -8], '#ddb2b8');
+    box(g, -11.5, -9, 23, 19, 9, col); g.save(); g.beginPath(); g.rect(-11.5, -9, 23, 19); g.clip(); g.fillStyle = dark; g.fillRect(-12, 5, 24, 8); g.restore();
+    for (const k of [-1, 1]) {
+      oval(g, k * 5, -1, 3.4, sc ? 4 : 3.4, '#d1e9b8'); if (sc) oval(g, k * 5, -1, 3.2, 3.8, '#fff'); disc(g, k * 5 + face[0] * 1.3, -1 + face[1] * 1.3, 1.6, '#23292d');
+      line(g, [k * 8, 4, k * 15, 3], sc ? '#7e8fa3' : '#f2e7d7', 1); line(g, [k * 8, 6, k * 14, 7.5], sc ? '#7e8fa3' : '#f2e7d7', 1);
+    }
+    poly(g, [-2, 3, 2, 3, 0, 5.4], '#d3919a');
+  });
+  const walls = (g, m, s, cells) => {
+    g.fillStyle = m.floor; g.fillRect(0, 0, cells[0].length * s, cells.length * s);
+    cells.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === '#') { g.fillStyle = '#0003'; g.fillRect(c * s, r * s + s * .3, s, s); } }));
+    cells.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch !== '#') return;
+      const x = c * s, y = r * s, below = cells[r + 1]?.[c] === '#';
+      g.fillStyle = m.top; g.fillRect(x, y, s + .5, s + .5);
+      box(g, x + s * .2, y + s * .2, s * .6, s * .34, s * .1, m.mark);
+      if (!below) { g.fillStyle = m.wall; g.fillRect(x, y + s * .68, s + .5, s * .32); }
+    }));
+  };
+  GAMES.peynir = {
+    ad: 'Peynir Peşinde', kisa: '3 harita, 4 kedi', w: Z, h: Z, secim: { ad: 'Harita', liste: MAPS.map(m => m.ad), sonraki: 'Sonraki harita' }, pad: ['up', 'down', 'left', 'right'],
+    nasil: 'Ok tuşları ya da WASD ile fareyi yönlendir, bütün kırıntıları topla. Köşelerdeki büyük peyniri yersen kediler bir süre senden kaçar ve onları yuvalarına gönderebilirsin.',
+    create(opt, api, carry) {
+      const m = MAPS[opt], cell = m.cell, open = (c, r) => cell[r]?.[(c + N) % N] === '.';
+      const food = cell.map((row, r) => [...row].map((ch, c) => ch !== '.' || (r === 9 && c > 6 && c < 12) || (r === 17 && c === 9) ? 0 : (c === 1 || c === 17) && (r === 3 || r === 15) ? 2 : 1));
+      let left = food.flat().filter(Boolean).length, lives = carry?.lives ?? 3, want = null, wait = 1.4, scared = 0, chain = 0, t = 0, me, cats;
+      const hud = () => api.hud({ Can: lives, Kalan: left });
+      const place = () => {
+        me = new Walker(9, 17, 6, N); want = null; scared = 0; wait = 1.4;
+        cats = CATS.map((c, i) => Object.assign(new Walker([9, 8, 10, 9][i], 9, 0, N), { i, col: c, out: i * 2.2, mood: 'hunt' }));
+      };
+      place(); hud();
+      const dist = (c, r, tc, tr) => (c - tc) ** 2 + (r - tr) ** 2;
+      /* Kısa yol araması: yuvaya dönen kedi için ilk adımı verir */
+      const pathStep = (w, tc, tr) => {
+        const seen = new Set([w.c + ',' + w.r]), q = [[w.c, w.r, null]];
+        for (const [c, r, first] of q) {
+          if (c === tc && r === tr) return first || [0, 0];
+          for (const d of DIRS) { const nc = (c + d[0] + N) % N, nr = r + d[1], k = nc + ',' + nr; if (open(nc, nr) && !seen.has(k)) { seen.add(k); q.push([nc, nr, first || d]); } }
+        }
+        return [0, 0];
+      };
+      /* Dört kedinin dört ayrı hedefi var; dağılma anında herkes kendi köşesine gider */
+      const target = w => {
+        if (t % 24 < 5) return [[1, 1], [17, 1], [1, 17], [17, 17]][w.i];
+        if (w.i === 0) return [me.c, me.r];
+        if (w.i === 1) return [me.c + me.face[0] * 4, me.r + me.face[1] * 4];
+        if (w.i === 2) { let b = [me.c, me.r], bd = 1e9; food.forEach((row, r) => row.forEach((f, c) => { const d = dist(c, r, me.c, me.r); if (f === 2 && d < bd) { bd = d; b = [c, r]; } })); return b; }
+        return [rnd(0, N), rnd(0, N)];
+      };
+      const think = w => {
+        if (w.mood === 'back') { if (w.c === 9 && w.r === 9) w.mood = 'hunt'; else return pathStep(w, 9, 9); }
+        let o = DIRS.filter(d => open(w.c + d[0], w.r + d[1]));
+        const fwd = o.filter(d => d[0] !== -w.dx || d[1] !== -w.dy); if (fwd.length) o = fwd;
+        const flee = w.mood === 'scared', [tc, tr] = flee ? [me.c, me.r] : target(w);
+        return o.map(d => [d, dist(w.c + d[0], w.r + d[1], tc, tr) * (flee ? -1 : 1) + Math.random()]).sort((a, b) => a[1] - b[1])[0][0];
+      };
+      const die = () => {
+        lives--; hud(); api.beep(300, .5, 'sawtooth', -240);
+        if (lives <= 0) api.end(false, { metin: 'Kediler bu turu aldı.' }); else place();
+      };
+      return {
+        press(k) { if (NAMED[k]) { want = NAMED[k]; if (me.moving && want[0] === -me.dx && want[1] === -me.dy) me.turnBack(); } },
+        update(dt) {
+          if (wait > 0) { wait -= dt; return; }
+          t += dt; if (scared > 0 && (scared -= dt) <= 0) cats.forEach(k => { if (k.mood === 'scared') k.mood = 'hunt'; });
+          me.step(dt, w => {
+            const f = food[w.r][w.c];
+            if (f) {
+              food[w.r][w.c] = 0; left--; api.add(f === 2 ? 50 : 10); hud(); api.beep(f === 2 ? 520 : 700 + (left % 2) * 90, f === 2 ? .2 : .025, 'square', f === 2 ? 300 : 0);
+              if (f === 2) { scared = 7 - opt; chain = 0; cats.forEach(k => { if (k.mood === 'hunt') { k.mood = 'scared'; if (k.moving) k.turnBack(); } }); }
+            }
+            if (want && open(w.c + want[0], w.r + want[1])) return want;
+            return w.moving && open(w.c + w.dx, w.r + w.dy) ? [w.dx, w.dy] : [0, 0];
+          });
+          if (!left) return api.end(true, { metin: `${m.ad} tertemiz oldu.`, carry: { lives } });
+          for (const k of cats) {
+            if ((k.out -= dt) > 0) continue;
+            k.speed = k.mood === 'back' ? 11 : k.mood === 'scared' ? 3 : 4.5 + opt * .45 + (k.i === 0 ? .25 : 0);
+            k.step(dt, think);
+            if (Math.hypot(k.x - me.x, k.y - me.y) < .7) {
+              if (k.mood === 'scared') { k.mood = 'back'; api.add(200 * 2 ** chain++); api.beep(300, .25, 'square', 600); }
+              else if (k.mood === 'hunt') { die(); break; }
+            }
+          }
+        },
+        draw(g) {
+          walls(g, m, S, cell);
+          food.forEach((row, r) => row.forEach((f, c) => { const x = c * S + S / 2, y = r * S + S / 2; if (f === 1) box(g, x - 2.5, y - 2.5, 5, 5, 1.5, m.crumb); if (f === 2) wedge(g, x, y + Math.sin(performance.now() / 250) * 1.5, 1); }));
+          const T = performance.now() / 1000, twice = (w, fn) => { fn(w.x); if (w.x < 0) fn(w.x + N); if (w.x > N - 1) fn(w.x - N); };
+          twice(me, x => mouse(g, x * S + S / 2, me.y * S + S / 2, .86, Math.atan2(me.face[1], me.face[0]), me.moving ? T : 0));
+          for (const k of cats) twice(k, x => cat(g, x * S + S / 2, k.y * S + S / 2, .98, k.col, k.face, k.mood === 'scared' && scared < 2 && scared * 5 % 1 > .5 ? 'hunt' : k.mood, T + k.i));
+          if (wait > 0) text(g, 'Hazır ol', Z / 2, Z / 2 + S * 4, 26, '#fff', 'center');
+        },
+        bot: { get me() { return me; }, get cats() { return cats; }, get left() { return left; }, open, food, setWant: d => want = d }
+      };
+    },
+    demo(g, t) {
+      const cells = ['#######', '#.....#', '#.###.#', '#.....#', '#######'], S = 24, L = [[1, 1], [5, 1], [5, 3], [1, 3]];
+      g.save(); g.translate(-4, 0); walls(g, MAPS[0], S, cells);
+      const pos = u => { u = ((u % 12) + 12) % 12; const seg = u < 4 ? 0 : u < 6 ? 1 : u < 10 ? 2 : 3, b = [0, 4, 6, 10][seg], n = [4, 2, 4, 2][seg], A = L[seg], B = L[(seg + 1) % 4], k = (u - b) / n; return [(A[0] + (B[0] - A[0]) * k + .5) * S, (A[1] + (B[1] - A[1]) * k + .5) * S, Math.atan2(B[1] - A[1], B[0] - A[0])]; };
+      const u = t * 2.4; for (let i = 0; i < 12; i++) if ((i - u % 12 + 12) % 12 > .4 && (i - u % 12 + 12) % 12 < 8.5) { const [x, y] = pos(i); box(g, x - 2.5, y - 2.5, 5, 5, 1.5, '#8a5b41'); }
+      const a = pos(u), b = pos(u - 2.3), c = pos(u - 3.7);
+      mouse(g, a[0], a[1], .95, a[2], t); cat(g, b[0], b[1], .95, CATS[0], [Math.cos(b[2]), Math.sin(b[2])], 'hunt', t); cat(g, c[0], c[1], .95, CATS[1], [Math.cos(c[2]), Math.sin(c[2])], 'hunt', t + 1);
+      g.restore();
+    }
+  };
+}
+
+/* ---------- BLOK YAĞMURU: 10 bölümlük klasik blok dizme ---------- */
+{
+  const COLS = 10, ROWS = 20, S = 24, X0 = 12, Y0 = 12, W = 392, H = 504, GOAL = 5;
+  const SPEED = [.8, .7, .6, .5, .42, .35, .28, .22, .17, .13];
+  const COL = [['#cb947c', '#e5c0ad', '#98644f'], ['#c9af72', '#e4d3a9', '#94793c'], ['#71a28a', '#add2c0', '#45705b'], ['#6e98b7', '#b0cde0', '#446883'], ['#bc81a2', '#e4bacf', '#84526d'], ['#968bbd', '#c7bfe4', '#635786'], ['#dcd7cd', '#f7f7f3', '#9b9689']];
+  /* Şekiller n x n kutuda; dönüş: (x,y) -> (n-1-y, x). Duvardan itme, bekletme, gölge yok */
+  const SHAPES = [[4, [0, 1, 1, 1, 2, 1, 3, 1]], [2, [0, 0, 1, 0, 0, 1, 1, 1]], [3, [1, 0, 0, 1, 1, 1, 2, 1]], [3, [0, 0, 0, 1, 1, 1, 2, 1]], [3, [2, 0, 0, 1, 1, 1, 2, 1]], [3, [1, 0, 2, 0, 0, 1, 1, 1]], [3, [0, 0, 1, 0, 1, 1, 2, 1]]];
+  const tile = (g, x, y, s, k) => { const [b, l, d] = COL[k], e = s * .13; box(g, x, y, s, s, 0, b); box(g, x, y + s - e, s, e, 0, d); box(g, x + s - e, y, e, s, 0, d); box(g, x, y, s, e, 0, l); box(g, x, y, e, s, 0, l); };
+  GAMES.blok = {
+    ad: 'Blok Yağmuru', kisa: '10 bölüm', w: W, h: H, secim: { ad: 'Başlangıç bölümü', liste: SPEED.map((_, i) => i + 1 + '') }, pad: ['left', 'right', 'down'], ates: 'Döndür',
+    nasil: 'Sol ve sağ oklarla kaydır, yukarı ok ya da boşlukla döndür, aşağı okla hızlandır. Her bölümde 5 satır tamamla; bloklar bölüm geçtikçe hızlanır. 10. bölümün sonunda oyun biter.',
+    create(opt, api) {
+      const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+      let level = opt, lines = 0, cur, next = Math.random() * 7 | 0, fall = 0, das = 0, soft = 0, flash = 0, full = [];
+      const cells = (p = cur) => { const o = []; for (let i = 0; i < 8; i += 2) o.push([p.x + p.s[i], p.y + p.s[i + 1]]); return o; };
+      const ok = p => cells(p).every(([x, y]) => x >= 0 && x < COLS && y < ROWS && (y < 0 || grid[y][x] < 0));
+      const hud = () => api.hud({ Bölüm: `${level + 1}/10`, Satır: `${lines}/${GOAL}` });
+      const spawn = () => {
+        const k = next; next = Math.random() * 7 | 0; if (next === k) next = Math.random() * 7 | 0;
+        const [n, s] = SHAPES[k]; cur = { k, n, s, x: (COLS - n) >> 1, y: k ? 0 : -1 }; fall = 0;
+        if (!ok(cur)) { cur.dead = true; api.end(false, { metin: `${level + 1}. bölümde bloklar tavana ulaştı.` }); }
+      };
+      const move = (dx, dy) => { const p = { ...cur, x: cur.x + dx, y: cur.y + dy }; return ok(p) ? (cur = p, true) : false; };
+      const rotate = () => { const s = []; for (let i = 0; i < 8; i += 2) s.push(cur.n - 1 - cur.s[i + 1], cur.s[i]); const p = { ...cur, s }; if (ok(p)) { cur = p; api.beep(500, .03); } };
+      const lock = () => {
+        cells().forEach(([x, y]) => { if (y >= 0) grid[y][x] = cur.k; }); api.beep(140, .06);
+        full = grid.map((r, i) => r.every(v => v >= 0) ? i : -1).filter(i => i >= 0);
+        if (full.length) { flash = .28; cur = null; api.add([50, 150, 350, 800][full.length - 1] * (level + 1)); api.beep(520, .25, 'square', 400); } else spawn();
+      };
+      const collapse = () => {
+        full.forEach(r => { grid.splice(r, 1); grid.unshift(Array(COLS).fill(-1)); }); lines += full.length; full = [];
+        if (lines >= GOAL) {
+          lines -= GOAL; level++;
+          if (level >= 10) { level = 9; lines = GOAL; hud(); return api.end(true, { metin: '10 bölümün hepsi tamam.' }); }
+          api.say(`Bölüm ${level + 1}`); api.beep(660, .3, 'triangle', 300);
+        }
+        hud(); spawn();
+      };
+      hud(); spawn();
+      return {
+        press(k) { if (!cur) return; if (k === 'up' || k === 'fire') rotate(); if (k === 'left') move(-1, 0), das = -.12; if (k === 'right') move(1, 0), das = -.12; if (k === 'down') soft = 0; },
+        update(dt) {
+          if (flash > 0) { if ((flash -= dt) <= 0) collapse(); return; }
+          if (!cur) return;
+          const d = (api.held('right') ? 1 : 0) - (api.held('left') ? 1 : 0);
+          if (d) { das += dt; while (das > .055) { das -= .055; move(d, 0); } } else das = -.12;
+          if (api.held('down')) { soft += dt; while (soft > .04) { soft -= .04; if (move(0, 1)) { fall = 0; api.add(1); } } }
+          fall += dt; if (fall >= SPEED[level]) { fall = 0; if (!move(0, 1)) lock(); }
+        },
+        draw(g) {
+          g.fillStyle = '#5d6c78'; g.fillRect(0, 0, W, H);
+          g.fillStyle = '#262d33'; g.fillRect(X0, Y0, COLS * S, ROWS * S);
+          for (let c = 1; c < COLS; c++) { g.fillStyle = '#ffffff0a'; g.fillRect(X0 + c * S, Y0, 1, ROWS * S); }
+          grid.forEach((row, r) => row.forEach((k, c) => { if (k >= 0) tile(g, X0 + c * S, Y0 + r * S, S, k); }));
+          if (cur) cells().forEach(([x, y]) => { if (y >= 0) tile(g, X0 + x * S, Y0 + y * S, S, cur.k); });
+          if (flash > 0) full.forEach(r => { g.fillStyle = `rgba(255,241,220,${.4 + .6 * Math.abs(Math.sin(flash * 24))})`; g.fillRect(X0, Y0 + r * S, COLS * S, S); });
+          const px = 268; text(g, 'Sıradaki', px + 56, 34, 16, '#f2e7d7'); box(g, px, 50, 112, 96, 10, '#262d33');
+          const [n, s] = SHAPES[next]; for (let i = 0; i < 8; i += 2) tile(g, px + 56 - n * 12 + s[i] * S, 98 - (n === 4 ? 36 : 24) + s[i + 1] * S, S, next);
+          text(g, 'Bölüm', px + 56, 186, 16, '#f2e7d7'); text(g, level + 1, px + 56, 220, 38, '#c9ac6a');
+          text(g, 'Satır', px + 56, 272, 16, '#f2e7d7');
+          for (let i = 0; i < GOAL; i++) box(g, px + 12, 292 + (GOAL - 1 - i) * 22, 88, 16, 5, i < lines ? '#c9ac6a' : '#262d33');
+        },
+        bot: { grid, SHAPES, get cur() { return cur; }, move, rotate, ok, get level() { return level; } }
+      };
+    },
+    demo(g, t) {
+      g.fillStyle = '#262d33'; g.fillRect(0, 0, 160, 120); const S = 16;
+      const base = ['5533.22111', '5663322211', '66.0000441'].map(r => [...r]);
+      base.forEach((r, y) => r.forEach((k, x) => { if (k !== '.') tile(g, x * S, 72 + y * S, S, +k); }));
+      const u = t * 2.2 % 7 | 0, k = (t * 2.2 / 7 | 0) % 3; [[[2, [0, 0, 1, 0, 0, 1, 1, 1]], 1, 6], [[3, SHAPES[2][1]], 4, 1], [[3, SHAPES[4][1]], 6, 6]].slice(k, k + 1).forEach(([[, s], c, x]) => { for (let i = 0; i < 8; i += 2) { const y = u - 2 + s[i + 1]; if (y < 4) tile(g, (x + s[i]) * S, 8 + y * S, S, c); } });
+    }
+  };
+}
+
+/* ---------- FİTİL: botlara karşı fitilli fıçı ---------- */
+{
+  const W = 13, H = 11, S = 40;
+  /* # kırılmaz taş, . sandık çıkabilir, _ her zaman boş */
+  const MAPS = [
+    { ad: 'Ambar', floor: ['#c0ab8e', '#b7a183'], stone: ['#796f75', '#958a90', '#554d52'], map: ['__.........__', '_#.#.#.#.#.#_', '.............', '.#.#.#.#.#.#.', '.............', '.#.#.#.#.#.#.', '.............', '.#.#.#.#.#.#.', '.............', '_#.#.#.#.#.#_', '__.........__'] },
+    { ad: 'Bahçe', floor: ['#96b88b', '#8eaf82'], stone: ['#446e56', '#5f9071', '#2f4f3c'], map: ['__.........__', '_##..#.#..##_', '.#....#....#.', '...#.....#...', '..##.#.#.##..', '.....___.....', '..##.#.#.##..', '...#.....#...', '.#....#....#.', '_##..#.#..##_', '__.........__'] },
+    { ad: 'Buzhane', floor: ['#cedfe7', '#c3d6df'], stone: ['#738da5', '#9db8cc', '#51687d'], map: ['__...#.#...__', '_.#.......#._', '..#.#.#.#.#..', '.............', '#.#.##.##.#.#', '......_......', '#.#.##.##.#.#', '.............', '..#.#.#.#.#..', '_.#.......#._', '__...#.#...__'] }];
+  const HATS = ['#b86b59', '#5778ae', '#7a5b96', '#3e8062'];
+  const mole = (g, x, y, s, c, f, t) => at(g, x, y - Math.abs(Math.sin(t * 9)) * 2, 0, s, () => {
+    oval(g, 0, 13, 11, 4, '#0003'); for (const k of [-1, 1]) oval(g, k * 10, 6, 4, 3, '#d9afab');
+    box(g, -11, -9, 22, 23, 10, '#4b3f45'); oval(g, 0, 7, 7, 6, '#695a62');
+    if (f[1] >= 0) { for (const k of [-1, 1]) { disc(g, k * 4 + f[0] * 3, -2, 2.3, '#fff'); disc(g, k * 4 + f[0] * 4, -1.8, 1.3, '#23292d'); } oval(g, f[0] * 6, 3, 4.4, 3.2, '#d9afab'); disc(g, f[0] * 8, 2, 1.6, '#ae767b'); }
+    g.fillStyle = c; g.beginPath(); g.arc(0, -6, 11.5, Math.PI, 0); g.fill(); box(g, -13, -7.5, 26, 4, 2, c); g.fillStyle = '#ffffff44'; g.fillRect(-7, -14, 4, 6);
+    if (f[1] >= 0) { disc(g, f[0] * 4, -12, 3.8, '#f2e7d7'); disc(g, f[0] * 4, -12, 2.5, '#c9ac6a'); }
+  });
+  const keg = (g, x, y, s, t) => at(g, x, y, 0, s * (1 + Math.sin(t * 10) * .05), () => {
+    oval(g, 0, 13, 11, 4, '#0003'); box(g, -10, -9, 20, 22, 7, '#825d44'); box(g, -10, -9, 7, 22, 5, '#9a7356'); g.fillStyle = '#3f343a'; g.fillRect(-10.5, -4, 21, 3.4); g.fillRect(-10.5, 5, 21, 3.4);
+    oval(g, 0, -9, 8, 3, '#60422f'); line(g, [0, -9, 2, -14, 7, -16], '#f2e7d7', 2); disc(g, 7, -16, 3 + Math.sin(t * 40), '#b86b59'); disc(g, 7, -16, 1.6, '#e0cf9e');
+  });
+  const stone = (g, x, y, s, [b, l, d]) => { box(g, x + 1, y + 1, s - 2, s - 2, s * .16, d); box(g, x + 1, y + 1, s - 2, s * .74, s * .16, b); box(g, x + s * .14, y + s * .12, s * .72, s * .14, s * .07, l); };
+  const crate = (g, x, y, s) => { box(g, x + 2, y + 2, s - 4, s - 4, s * .08, '#6a4c39'); box(g, x + 2, y + 2, s - 4, s * .78, s * .08, '#a17c5d'); line(g, [x + s * .2, y + s * .2, x + s * .8, y + s * .68], '#7a5a42', s * .1); g.strokeStyle = '#c09d7b'; g.lineWidth = s * .06; g.strokeRect(x + s * .13, y + s * .13, s * .74, s * .6); };
+  const fire = (g, x, y, s, k) => { const m = s * (1 - k) * .4; box(g, x + m, y + m, s - 2 * m, s - 2 * m, s * .3, '#b86b59'); box(g, x + m + s * .13, y + m + s * .13, Math.max(0, s * .74 - 2 * m), Math.max(0, s * .74 - 2 * m), s * .24, '#c79d64'); const q = s * .36 * k; box(g, x + (s - q) / 2, y + (s - q) / 2, q, q, s * .15, '#eae2be'); };
+  const ITEM = { b: ['+1', '#825d44'], r: ['↔', '#b86b59'], s: ['»', '#3e8062'] };
+
+  GAMES.fitil = {
+    ad: 'Fitil', kisa: '3 harita, 3 bot', w: W * S, h: H * S, secim: { ad: 'Harita', liste: MAPS.map(m => m.ad), sonraki: 'Sonraki harita' }, pad: ['up', 'down', 'left', 'right'], ates: 'Fıçı',
+    nasil: 'Ok tuşları ya da WASD ile yürü, boşlukla fitilli fıçı bırak. Sandıklardan ek fıçı (+1), uzun patlama (↔) ve hız (») çıkar. Kırmızı baretli köstebek sensin; üç botu da saf dışı bırakınca harita biter.',
+    create(opt, api, carry) {
+      const m = MAPS[opt], sparks = makeSparks(), FUSE = 2.4;
+      const grid = m.map.map(row => [...row].map(ch => ch === '#' ? 1 : ch === '.' && Math.random() < .76 ? 2 : 0));
+      const items = new Map(), id = (c, r) => r * W + c;
+      let bombs = [], flames = [], lives = carry?.lives ?? 3, t = 0;
+      const make = (c, r, i) => Object.assign(new Walker(c, r, i ? 3.3 + opt * .25 : 4.4), { i, col: HATS[i], alive: true, max: 1, range: 2, safe: i ? 0 : 1.5, home: [c, r], think: 0, face: [0, 1] });
+      const all = [make(0, 0, 0), make(W - 1, H - 1, 1), make(W - 1, 0, 2), make(0, H - 1, 3)], me = all[0];
+      const hud = () => api.hud({ Can: lives, Bot: all.filter(w => w.i && w.alive).length });
+      const inside = (c, r) => c >= 0 && r >= 0 && c < W && r < H;
+      const bombAt = (c, r) => bombs.find(b => b.c === c && b.r === r);
+      const free = (c, r) => inside(c, r) && !grid[r][c] && !bombAt(c, r);
+      const mine = w => bombs.filter(b => b.w === w).length;
+      const place = w => { const c = w.tc, r = w.tr; if (mine(w) >= w.max || bombAt(c, r) || grid[r][c]) return false; bombs.push({ c, r, t: FUSE, range: w.range, w }); api.beep(180, .05); return true; };
+      /* Patlamanın ulaşacağı kareler: taş keser, sandık kırılır ve keser */
+      const blast = b => { const o = [[b.c, b.r]]; for (const [x, y] of DIRS) for (let i = 1; i <= b.range; i++) { const c = b.c + x * i, r = b.r + y * i; if (!inside(c, r) || grid[r][c] === 1) break; o.push([c, r]); if (grid[r][c] === 2) break; } return o; };
+      const explode = b => {
+        bombs = bombs.filter(x => x !== b); api.beep(90, .3, 'sawtooth', -50);
+        for (const [c, r] of blast(b)) {
+          flames.push({ c, r, t: .45 });
+          if (grid[r][c] === 2) { grid[r][c] = 0; sparks.burst(c * S + 20, r * S + 20, '#a17c5d', 8, 90); if (b.w === me) api.add(10); if (Math.random() < .34) items.set(id(c, r), { k: pick(['b', 'r', 'r', 's']), fresh: .5 }); }
+          else if (items.get(id(c, r))?.fresh <= 0) items.delete(id(c, r));
+          const o = bombAt(c, r); if (o) o.t = Math.min(o.t, .06);
+        }
+      };
+
+      /* --- Bot zekâsı --- */
+      /* Her kare için "kaç saniye sonra patlar" haritası; Infinity = güvenli */
+      const danger = extra => {
+        const d = Array(W * H).fill(Infinity);
+        for (const b of [...bombs, ...(extra ? [extra] : [])].sort((a, b) => a.t - b.t)) { const time = Math.min(b.t, d[id(b.c, b.r)]); for (const [c, r] of blast(b)) d[id(c, r)] = Math.min(d[id(c, r)], time); }
+        for (const f of flames) d[id(f.c, f.r)] = 0;
+        return d;
+      };
+      /* Genişlik öncelikli arama: hedefe giden ilk adımı ve uzaklığı verir */
+      const search = (w, d, goal, safeOnly) => {
+        const seen = new Set([id(w.c, w.r)]), q = [[w.c, w.r, 0, null]];
+        for (const [c, r, n, first] of q) {
+          if (goal(c, r, n)) return { first: first || [0, 0], n };
+          for (const v of DIRS) {
+            const nc = c + v[0], nr = r + v[1], k = id(nc, nr);
+            if (!free(nc, nr) || seen.has(k)) continue;
+            if (d[k] < Infinity && (safeOnly || (n + 2) / w.speed > d[k] - .12)) continue;
+            seen.add(k); q.push([nc, nr, n + 1, first || v]);
+          }
+        }
+      };
+      const hitsEnemy = (w, c, r) => blast({ c, r, range: w.range }).some(([x, y]) => all.some(o => o !== w && o.alive && o.tc === x && o.tr === y));
+      const nearCrate = (c, r) => DIRS.some(([x, y]) => grid[r + y]?.[c + x] === 2);
+      const think = w => {
+        const d = danger(), safe = (c, r) => d[id(c, r)] === Infinity;
+        if (!safe(w.c, w.r)) return search(w, d, safe)?.first || [0, 0];
+        if (mine(w) < w.max && (nearCrate(w.c, w.r) || hitsEnemy(w, w.c, w.r)) && Math.random() < .8) {
+          const d2 = danger({ c: w.c, r: w.r, t: FUSE, range: w.range }), s = search(w, d2, (c, r) => d2[id(c, r)] === Infinity);
+          if (s && s.n / w.speed < FUSE - .5 && place(w)) return s.first;
+        }
+        const s = search(w, d, (c, r, n) => n > 0 && (items.has(id(c, r)) || nearCrate(c, r) || hitsEnemy(w, c, r)), true);
+        if (s) return s.first;
+        const o = DIRS.filter(v => free(w.c + v[0], w.r + v[1]) && safe(w.c + v[0], w.r + v[1])); return o.length && Math.random() < .5 ? pick(o) : [0, 0];
+      };
+
+      const player = () => { const ds = api.dirs(); for (const v of ds) if (free(me.c + v[0], me.r + v[1])) return v; if (ds[0]) me.face = ds[0]; return [0, 0]; };
+      const hurt = w => {
+        sparks.burst(w.x * S + 20, w.y * S + 20, w.col, 16);
+        if (w.i) { w.alive = false; api.add(200); hud(); api.beep(420, .3, 'square', -200); if (all.every(o => !o.i || !o.alive)) api.end(true, { metin: `${m.ad} artık senin.`, carry: { lives } }); return; }
+        lives--; hud(); api.beep(300, .5, 'sawtooth', -240);
+        if (lives <= 0) return api.end(false, { metin: 'Botlar bu turu aldı.' });
+        [w.c, w.r] = w.home; w.dx = w.dy = w.p = 0; w.safe = 2.5;
+      };
+      hud();
+      return {
+        press(k) {
+          if (k === 'fire') place(me);
+          const v = NAMED[k]; if (v && me.moving && v[0] === -me.dx && v[1] === -me.dy && !bombAt(me.c, me.r)) me.turnBack();
+        },
+        update(dt) {
+          t += dt; sparks.update(dt); for (const i of items.values()) i.fresh -= dt;
+          for (const b of bombs) b.t -= dt; let b; while ((b = bombs.find(x => x.t <= 0))) explode(b);
+          for (const f of flames) f.t -= dt; flames = flames.filter(f => f.t > 0);
+          for (const w of all) {
+            if (!w.alive) continue; w.safe -= dt;
+            if (w.i) { if (w.moving || (w.think -= dt) <= 0) { w.think = .1; w.step(dt, think); } } else w.step(dt, player);
+            const k = id(w.tc, w.tr), it = items.get(k);
+            if (it) { items.delete(k); if (it.k === 'b') w.max = Math.min(5, w.max + 1); if (it.k === 'r') w.range = Math.min(6, w.range + 1); if (it.k === 's') w.speed = Math.min(6.4, w.speed + .5); if (!w.i) { api.add(50); api.beep(600, .15, 'triangle', 400); } }
+            if (w.safe <= 0 && flames.some(f => f.c === w.tc && f.r === w.tr)) { hurt(w); if (!lives || !all.some(o => o.i && o.alive)) return; }
+          }
+        },
+        draw(g) {
+          for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { g.fillStyle = m.floor[(r + c) % 2]; g.fillRect(c * S, r * S, S, S); }
+          for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { if (grid[r][c]) { g.fillStyle = '#0002'; g.fillRect(c * S + 4, r * S + 8, S, S - 4); } if (grid[r][c] === 1) stone(g, c * S, r * S, S, m.stone); if (grid[r][c] === 2) crate(g, c * S, r * S, S); }
+          items.forEach((v, k) => { const x = k % W * S, y = (k / W | 0) * S; box(g, x + 6, y + 6 + Math.sin(t * 4) * 2, 28, 28, 8, '#f2e7d7'); text(g, ITEM[v.k][0], x + 20, y + 21 + Math.sin(t * 4) * 2, 15, ITEM[v.k][1]); });
+          for (const b of bombs) keg(g, b.c * S + 20, b.r * S + 21, 1, t + b.t);
+          for (const f of flames) fire(g, f.c * S, f.r * S, S, clamp(f.t / .25, 0, 1));
+          for (const w of [...all].sort((a, b) => a.y - b.y)) if (w.alive && (w.safe <= 0 || w.safe * 8 % 1 > .35)) mole(g, w.x * S + 20, w.y * S + 18, 1.08, w.col, w.face, w.moving ? t : 0);
+          sparks.draw(g);
+        },
+        bot: { all, grid, think, get lives() { return lives; } }
+      };
+    },
+    demo(g, t) {
+      const s = 32, u = t % 3.4, m = MAPS[0];
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) { g.fillStyle = m.floor[(r + c) % 2]; g.fillRect(c * s, r * s - 4, s, s); }
+      for (const [c, r] of [[1, 1], [3, 1], [1, 3], [3, 3]]) stone(g, c * s, r * s - 4, s, m.stone);
+      if (u < 2) crate(g, 3 * s, 2 * s - 4, s); crate(g, 0, 0 - 4, s); crate(g, 4 * s, 0 - 4, s);
+      if (u < 2) keg(g, 2 * s + 16, 2 * s + 12, .85, t); else if (u < 2.5) for (const [c, r] of [[2, 2], [1, 2], [3, 2], [2, 1], [2, 3]]) fire(g, c * s, r * s - 4, s, clamp((2.5 - u) * 4, 0, 1));
+      const x = u < 1 ? 2 - u * 2 : 0; mole(g, x * s + 16, 2 * s + 10, .95, HATS[0], [u < 1 ? -1 : 1, 0], u < 1 ? t : 0); mole(g, 4 * s + 16, 2 * s + 10, .95, HATS[1], [-1, 0], 0);
+    }
+  };
+}
+
+/* ---------- FİLO BASKINI: 5 bölümlük uzay savunması ---------- */
+{
+  const W = 480, H = 540, PY = 500;
+  const LEVELS = [
+    ['22222222', '11111111', '11111111'],
+    ['..2222..', '.222222.', '11111111', '11....11'],
+    ['3.3..3.3', '22222222', '.111111.', '11111111'],
+    ['33333333', '2.2222.2', '22222222', '11111111'],
+    ['3.3..3.3', '22.22.22', '11111111']];
+  const HP = { 1: 1, 2: 1, 3: 2 }, PTS = { 1: 10, 2: 20, 3: 40 };
+  const STARS = Array.from({ length: 70 }, (_, i) => [(i * 97.3) % W, (i * 53.9 + i * i * 7.1) % H, i % 5 ? 1 : 1.8]);
+  const sky = (g, w, h) => { g.fillStyle = '#232b36'; g.fillRect(0, 0, w, h); for (const [x, y, r] of STARS) if (x < w && y < h) disc(g, x, y, r, '#f2e7d799'); };
+  const ship = (g, x, y, s, t) => at(g, x, y, 0, s, () => {
+    poly(g, [-5, 12, 5, 12, 0, 22 + Math.sin(t * 40) * 4], '#c79d64');
+    poly(g, [-22, 14, -8, -2, 8, -2, 22, 14, 8, 11, -8, 11], '#418983'); poly(g, [8, -2, 22, 14, 8, 11], '#2f6661');
+    poly(g, [-8, 12, -7, -8, 0, -19, 7, -8, 8, 12], '#f2e7d7'); poly(g, [0, -19, 7, -8, 8, 12, 0, 12], '#cabeb0'); oval(g, 0, -4, 3.4, 5.5, '#5778ae'); disc(g, -1, -6, 1.3, '#cedfe7');
+  });
+  /* 1: ok uçlu gözcü, 2: halkalı küre, 3: zırhlı güve */
+  const foe = (g, x, y, s, k, t, hurt) => at(g, x, y, 0, s, () => {
+    const f = Math.sin(t * 6);
+    if (k === 1) { poly(g, [-15, -8, 0, -3, 15, -8, 0, 13], '#b86b59'); poly(g, [0, -3, 15, -8, 0, 13], '#8a493a'); disc(g, 0, 0, 5, '#f2e7d7'); disc(g, f * 1.5, 1, 2.4, '#23292d'); }
+    if (k === 2) { disc(g, 0, 0, 9, '#c9ac6a'); g.save(); g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.clip(); disc(g, 4, 5, 9, '#a18046'); g.restore(); g.strokeStyle = '#b1d8c9'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, 16, 5, f * .25, 0, TAU); g.stroke(); disc(g, -3, -2, 2, '#23292d'); disc(g, 3, -2, 2, '#23292d'); }
+    if (k === 3) { for (const d of [-1, 1]) { poly(g, [d * 3, -4, d * (15 + f * 2), -12, d * 17, 3, d * 4, 5], '#b57390'); poly(g, [d * 3, 3, d * (12 + f * 2), 6, d * 8, 13, d * 2, 8], '#865069'); disc(g, d * 11, -4, 2.6, '#f0cfdd'); } box(g, -4.5, -10, 9, 21, 4.5, hurt ? '#cabeb0' : '#83b7ae'); disc(g, -2, -5, 1.4, '#23292d'); disc(g, 2, -5, 1.4, '#23292d'); }
+  });
+  const mother = (g, x, y, s, t, k) => at(g, x, y, 0, s, () => {
+    oval(g, 0, 6, 70, 20, '#664573'); oval(g, 0, 2, 70, 18, '#8e659e'); oval(g, 0, -4, 40, 14, '#ba91c6'); g.fillStyle = '#b1d8c9'; g.beginPath(); g.ellipse(0, -8, 24, 20, 0, Math.PI, 0); g.fill(); oval(g, -8, -16, 5, 6, '#e0f5ed');
+    for (let i = -2; i <= 2; i++) disc(g, i * 26, 8 - Math.abs(i) * 3, 4.5, (t * 4 + i | 0) % 2 ? '#c9ac6a' : '#b86b59');
+    if (k != null) { box(g, -50, -42, 100, 7, 3, '#23292d'); box(g, -50, -42, 100 * k, 7, 3, '#b86b59'); }
+  });
+  GAMES.filo = {
+    ad: 'Filo Baskını', kisa: '5 bölüm', w: W, h: H, secim: { ad: 'Bölüm', liste: LEVELS.map((_, i) => i + 1 + ''), sonraki: 'Sonraki bölüm' }, pad: ['left', 'right'], ates: 'Ateş',
+    nasil: 'Sol ve sağ okla kaç, boşluğu basılı tutarak ateş et; fareyle veya parmağınla sürükleyince gemi hem gelir hem ateş eder. Göktaşları iki yönden de siper olur. Her bölüm sonunda bir can kazanırsın, son bölümde ana gemi var.',
+    create(opt, api, carry) {
+      const rows = LEVELS[opt], sparks = makeSparks(), y0 = opt === 4 ? 150 : 70, foes = [];
+      rows.forEach((row, r) => [...row].forEach((k, c) => { if (k !== '.') foes.push({ k: +k, hp: HP[k], c, r }); }));
+      const total = foes.length, boss = opt === 4 ? { hp: 28, max: 28, x: W / 2, y: 66, t: 0, gun: 2 } : null;
+      const rocks = []; [90, 240, 390].forEach(cx => { for (let r = 0; r < 4; r++) for (let c = -3; c <= 3; c++) if (!(Math.abs(c) === 3 && (r === 0 || r === 3))) rocks.push({ x: cx + c * 11, y: 404 + r * 10, s: (c * c + r) % 3 }); });
+      let list = foes, fx = 0, fy = 0, dir = 1, gun = 0, fireT = 1.4, lives = carry?.lives ?? 3, safe = 1.5, x = W / 2, shots = [], drops = [], t = 0, drag = null;
+      const px = f => 79 + f.c * 46 + fx, py = f => y0 + f.r * 38 + fy, hud = () => api.hud({ Bölüm: `${opt + 1}/5`, Can: lives }); hud();
+      const chip = s => { const i = rocks.findIndex(k => Math.abs(k.x - s.x) < 8 && Math.abs(k.y - s.y) < 9); if (i < 0) return false; sparks.burst(rocks[i].x, rocks[i].y, '#9d94a6', 3, 50); rocks.splice(i, 1); return true; };
+      const hurt = () => { lives--; hud(); safe = 2; drops = []; sparks.burst(x, PY, '#c79d64', 26, 170); api.beep(200, .5, 'sawtooth', -160); if (lives <= 0) api.end(false, { metin: `${opt + 1}. bölümde gemi düştü.` }); };
+      return {
+        pointer(type, px) { drag = type === 'up' ? null : type === 'down' || drag != null ? px : null; },
+        update(dt) {
+          t += dt; safe -= dt; gun -= dt; sparks.update(dt);
+          const k = (api.held('right') ? 1 : 0) - (api.held('left') ? 1 : 0);
+          x = clamp(x + (k ? k * 290 * dt : drag != null ? clamp(drag - x, -420 * dt, 420 * dt) : 0), 26, W - 26);
+          if ((api.held('fire') || drag != null) && gun <= 0) { gun = .36; shots.push({ x, y: PY - 20 }); api.beep(760, .07, 'square', -400); }
+          /* Filo: azaldıkça hızlanır, kenara değince döner ve alçalır */
+          if (list.length) {
+            fx += dir * (24 + opt * 7 + (1 - list.length / total) * 95) * dt;
+            const xs = list.map(px), lo = Math.min(...xs), hi = Math.max(...xs);
+            if ((dir > 0 && hi > W - 24) || (dir < 0 && lo < 24)) { dir *= -1; fy += 13; }
+            if ((fireT -= dt) <= 0) { fireT = rnd(.6, 1.3) - opt * .1; const c = pick(list).c, f = list.filter(e => e.c === c).sort((a, b) => b.r - a.r)[0]; drops.push({ x: px(f), y: py(f) + 12, vx: 0, vy: 185 + opt * 18 }); }
+            for (const f of list) { if (py(f) > 392) chip({ x: px(f), y: py(f) + 8 }); if (py(f) > PY - 26) { lives = 0; hud(); return api.end(false, { metin: 'Filo yere indi.' }); } }
+          }
+          if (boss?.hp > 0) {
+            boss.t += dt; boss.x = W / 2 + Math.sin(boss.t * .8) * 150;
+            if ((boss.gun -= dt) <= 0) { boss.gun = boss.hp < 12 ? 1.1 : 1.7; for (const v of [-70, 0, 70]) drops.push({ x: boss.x, y: boss.y + 22, vx: v, vy: 210, big: 1 }); api.beep(120, .15, 'sawtooth'); }
+          }
+          shots = shots.filter(s => {
+            s.y -= 470 * dt; if (s.y < -10 || chip(s)) return false;
+            if (boss?.hp > 0 && Math.abs(s.x - boss.x) < 62 && Math.abs(s.y - boss.y) < 20) { boss.hp--; api.add(15); api.beep(260, .04); sparks.burst(s.x, s.y, '#ba91c6', 5, 80); if (boss.hp <= 0) { api.add(500); sparks.burst(boss.x, boss.y, '#c9ac6a', 50, 260); api.beep(100, .6, 'sawtooth', -60); } return false; }
+            const f = list.find(f => Math.abs(px(f) - s.x) < 17 && Math.abs(py(f) - s.y) < 14); if (!f) return true;
+            if (--f.hp <= 0) { list = list.filter(e => e !== f); api.add(PTS[f.k]); sparks.burst(px(f), py(f), ['', '#b86b59', '#c9ac6a', '#b57390'][f.k], 12); api.beep(180 + f.k * 60, .1, 'square', -80); } else api.beep(500, .04);
+            return false;
+          });
+          drops = drops.filter(d => { d.x += d.vx * dt; d.y += d.vy * dt; if (d.y > H + 10 || chip(d)) return false; if (safe <= 0 && Math.abs(d.x - x) < 17 && Math.abs(d.y - PY) < 15) { d.hit = 1; return false; } return true; }).concat(drops.filter(d => d.hit));
+          if (drops.some(d => d.hit)) return hurt();
+          if (!list.length && !(boss?.hp > 0)) api.end(true, { metin: opt === 4 ? 'Ana gemi düştü, filo dağıldı.' : `${opt + 1}. dalga püskürtüldü.`, carry: { lives: Math.min(5, lives + 1) } });
+        },
+        draw(g) {
+          sky(g, W, H); disc(g, 400, 620, 190, '#38444f'); disc(g, 390, 632, 180, '#44525e');
+          for (const k of rocks) { box(g, k.x - 6, k.y - 5.5, 12, 11, 3, ['#8c8396', '#a097aa', '#7b7284'][k.s]); }
+          for (const f of list) foe(g, px(f), py(f), 1, f.k, t + f.c * .4, f.k === 3 && f.hp < 2);
+          if (boss?.hp > 0) mother(g, boss.x, boss.y, 1, t, boss.hp / boss.max);
+          for (const s of shots) box(g, s.x - 2, s.y - 9, 4, 16, 2, '#b1d8c9');
+          for (const d of drops) { disc(g, d.x, d.y, d.big ? 6 : 4.5, '#b86b59'); disc(g, d.x, d.y, 2.2, '#eae2be'); }
+          if (lives > 0 && (safe <= 0 || safe * 8 % 1 > .35)) ship(g, x, PY, 1, t); sparks.draw(g);
+        },
+        bot: { get list() { return list.map(f => [px(f), py(f)]); }, get drops() { return drops; }, get x() { return x; }, boss, get lives() { return lives; } }
+      };
+    },
+    demo(g, t) {
+      sky(g, 160, 120); const s = Math.sin(t) * 10;
+      for (let c = 0; c < 4; c++) { foe(g, 32 + c * 32 + s, 24, .8, 3, t + c); foe(g, 32 + c * 32 + s, 48, .8, c % 2 ? 1 : 2, t + c); }
+      const x = 80 + Math.sin(t * 1.3) * 45, u = t * 1.6 % 1; box(g, x - 1.5, 88 - u * 44, 3, 10, 1.5, '#b1d8c9'); ship(g, x, 101, .8, t);
+    }
+  };
+}
+
+/* ---------- BİLYE: seken bilyelerle numaralı çinileri kır ---------- */
+{
+  const COLS = 7, CW = 60, CH = 52, TOP = 8, W = 420, H = 560, LY = 536, R = 7, LAST = 9;
+  /* Rakam x çarpan = çininin gücü, + = ek bilye, . = boş. İlk 3 satır başta ekranda */
+  const LEVELS = [
+    { n: 8, k: 2, rows: ['.1.2.1.', '1.+.1.1', '.2.1.2.', '1.2+2.1', '.3...3.'] },
+    { n: 10, k: 3, rows: ['1.1.1.1', '.2+2.2.', '1..3..1', '.2.+.2.', '2.1.1.2', '..333..'] },
+    { n: 12, k: 4, rows: ['11...11', '.+2.2+.', '3.1.1.3', '.22.22.', '1.+3+.1', '.2.2.2.', '3..1..3'] },
+    { n: 14, k: 5, rows: ['.1.1.1.', '22.+.22', '.3.1.3.', '1+2.2+1', '..444..', '2.1+1.2', '.3...3.', '11.4.11'] },
+    { n: 16, k: 6, rows: ['1.2.2.1', '.3+1+3.', '2.2.2.2', '4..+..4', '.1323..', '3+...+3', '.22.22.', '1.4+4.1', '..555..'] }];
+  const HUE = ['#3e807a', '#5780ae', '#836fac', '#b57390', '#b86b59', '#a18046'];
+  const brick = (g, x, y, w, h, hp, k, size = 20) => {
+    const c = HUE[Math.min(5, Math.ceil(hp / k) - 1)] || HUE[0]; box(g, x + 2, y + 5, w - 4, h - 6, 7, '#22303c88'); box(g, x + 2, y + 2, w - 4, h - 6, 7, '#edeae2'); box(g, x + 5, y + 5, w - 10, h - 12, 5, c);
+    for (const [a, b] of [[.5, .16], [.5, .72], [.2, .44], [.8, .44]]) oval(g, x + w * a, y + h * b, a === .5 ? w * .12 : w * .06, a === .5 ? h * .06 : h * .13, '#ffffff38');
+    if (size) text(g, hp, x + w / 2, y + h / 2 - 1, size, '#fff');
+  };
+  const marble = (g, x, y, r) => { disc(g, x, y, r, '#b86b59'); disc(g, x + r * .2, y + r * .25, r * .62, '#c79d64'); disc(g, x - r * .3, y - r * .35, r * .28, '#fff'); };
+  const plus = (g, x, y, t) => { const r = 12 + Math.sin(t * 5); g.strokeStyle = '#b1d8c9'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); text(g, '+', x, y, 17, '#b1d8c9'); };
+  const ground = (g, w, h) => { g.fillStyle = '#3b4f62'; g.fillRect(0, 0, w, h); };
+  GAMES.bilye = {
+    ad: 'Bilye', kisa: '5 bölüm', w: W, h: H, secim: { ad: 'Bölüm', liste: LEVELS.map((_, i) => i + 1 + ''), sonraki: 'Sonraki bölüm' }, pad: ['left', 'right'], ates: 'At',
+    nasil: 'Fareyle ya da parmağınla nişan al, bırakınca bilyeler sırayla fırlar. Klavyede sol ve sağ okla nişan al, boşlukla at. Çininin üstündeki sayı kaç vuruş dayandığını gösterir. Her atıştan sonra çiniler bir sıra iner; dibe değerlerse kaybedersin.',
+    create(opt, api) {
+      const L = LEVELS[opt], queue = [...L.rows], sparks = makeSparks();
+      let bricks = [], count = L.n, balls = [], togo = 0, nextT = 0, x = W / 2, landed = null, a = 0, turn = 0, t = 0, aiming = true, drop = 0, down = false;
+      const hud = () => api.hud({ Bölüm: `${opt + 1}/5`, Bilye: count, Sıra: queue.length });
+      const addRow = r => { const row = queue.shift(); if (row) [...row].forEach((ch, c) => { if (ch !== '.') bricks.push(ch === '+' ? { c, r, plus: 1 } : { c, r, hp: ch * L.k }); }); };
+      for (let r = 2; r >= 0; r--) addRow(r); hud();
+      const X = b => b.c * CW, Y = b => TOP + (b.r - drop) * CH;
+      const fire = () => { if (!aiming) return; aiming = false; togo = count; nextT = 0; turn = 0; landed = null; };
+      const aimAt = (px, py) => { a = clamp(Math.atan2(px - x, Math.max(12, LY - py)), -1.4, 1.4); };
+      const move = (b, dt) => {
+        const ox = b.x, oy = b.y; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); } if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); }
+        if (turn > 14) b.vy += 260 * dt;
+        for (const k of bricks) {
+          const bx = X(k) + 2, by = Y(k) + 2, bw = CW - 4, bh = CH - 6;
+          if (k.plus) { if (Math.hypot(b.x - bx - bw / 2, b.y - by - bh / 2) < R + 13) { k.gone = 1; count++; hud(); api.beep(880, .12, 'triangle', 300); } continue; }
+          const dx = b.x - clamp(b.x, bx, bx + bw), dy = b.y - clamp(b.y, by, by + bh); if (dx * dx + dy * dy >= R * R) continue;
+          const outX = ox < bx || ox > bx + bw, outY = oy < by || oy > by + bh, side = outX && (!outY || Math.abs(dx) > Math.abs(dy));
+          if (side) b.vx = Math.abs(b.vx) * (ox < bx + bw / 2 ? -1 : 1); else b.vy = Math.abs(b.vy) * (oy < by + bh / 2 ? -1 : 1);
+          b.x = ox; b.y = oy; k.hp--; k.lit = .08; api.add(1); api.beep(300 + Math.min(600, k.hp * 12), .025);
+          if (k.hp <= 0) { k.gone = 1; api.add(10); sparks.burst(bx + bw / 2, by + bh / 2, '#edeae2', 10); api.beep(200, .1, 'triangle', 200); }
+          break;
+        }
+        if (bricks.some(k => k.gone)) bricks = bricks.filter(k => !k.gone);
+        if (b.y > LY && b.vy > 0) { b.done = 1; if (landed == null) landed = clamp(b.x, 14, W - 14); }
+      };
+      const endTurn = () => {
+        x = landed ?? x; aiming = true; bricks.forEach(k => k.r++); addRow(0); drop = 1; bricks = bricks.filter(k => !(k.plus && k.r >= LAST)); hud();
+        if (bricks.some(k => k.r >= LAST)) api.end(false, { metin: 'Çiniler dibe ulaştı.' });
+      };
+      return {
+        pointer(type, px, py) { if (!aiming) return; if (type === 'down') down = true; if (type !== 'up') aimAt(px, py); else if (down) { down = false; if (py < LY - 6) fire(); } },
+        press(k) { if (k === 'fire') fire(); },
+        update(dt) {
+          t += dt; sparks.update(dt); drop = Math.max(0, drop - dt * 6); for (const k of bricks) if (k.lit) k.lit = Math.max(0, k.lit - dt);
+          if (aiming) { a = clamp(a + ((api.held('right') ? 1 : 0) - (api.held('left') ? 1 : 0)) * 1.1 * dt, -1.4, 1.4); return; }
+          turn += dt; const n = turn > 9 ? 6 : turn > 4 ? 4 : 2; /* uzayan turda bilyeler hızlanır */
+          for (let i = 0; i < n; i++) {
+            if (togo && (nextT -= dt / 2) <= 0) { nextT = .065; togo--; balls.push({ x, y: LY - 4, vx: Math.sin(a) * 620, vy: -Math.cos(a) * 620 }); }
+            for (const b of balls) move(b, dt / 2); balls = balls.filter(b => !b.done);
+          }
+          if (!queue.length && !bricks.some(k => k.hp)) return api.end(true, { metin: `${opt + 1}. bölümde çini kalmadı.` });
+          if (!togo && !balls.length) endTurn();
+        },
+        draw(g) {
+          ground(g, W, H); for (let c = 0; c < COLS; c += 2) { g.fillStyle = '#ffffff07'; g.fillRect(c * CW, 0, CW, H); }
+          for (let i = 8; i < W; i += 20) box(g, i, TOP + LAST * CH, 10, 3, 1.5, '#b86b59');
+          for (const k of bricks) if (k.plus) plus(g, X(k) + CW / 2, Y(k) + CH / 2 - 1, t); else { brick(g, X(k), Y(k), CW, CH, k.hp, L.k); if (k.lit) box(g, X(k) + 5, Y(k) + 5, CW - 10, CH - 12, 5, '#ffffff66'); }
+          if (aiming) { /* nişan çizgisi: duvardan sekmeleri de gösterir */
+            let px = x, py = LY - 4, vx = Math.sin(a), vy = -Math.cos(a);
+            for (let i = 0; i < 26; i++) { px += vx * 18; py += vy * 18; if (px < R) { px = 2 * R - px; vx *= -1; } if (px > W - R) { px = 2 * (W - R) - px; vx *= -1; } if (py < 0 || bricks.some(k => k.hp && px > X(k) && px < X(k) + CW && py > Y(k) && py < Y(k) + CH)) break; disc(g, px, py, 3 - i * .06, '#f2e7d7aa'); }
+          }
+          for (const b of balls) marble(g, b.x, b.y, R);
+          g.fillStyle = '#2d3d4c'; g.fillRect(0, LY + R + 1, W, H);
+          marble(g, x, LY, R + 1); if (aiming) text(g, `x${count}`, x + (x > W - 60 ? -18 : 18), LY - 1, 15, '#f2e7d7', x > W - 60 ? 'right' : 'left');
+          if (landed != null && !aiming) disc(g, landed, LY, R, '#c79d6488'); sparks.draw(g);
+        },
+        bot: { fire, set a(v) { a = v; }, get aiming() { return aiming; }, get bricks() { return bricks; }, get x() { return x; } }
+      };
+    },
+    demo(g, t) {
+      ground(g, 160, 120); const n = 24 - (t * 5 % 20 | 0);
+      [[0, 0, 12], [1, 0, n], [3, 0, 30], [0, 1, 8], [2, 1, n + 9], [3, 1, 16]].forEach(([c, r, hp]) => brick(g, c * 40, 4 + r * 30, 40, 32, hp, 6, 13));
+      const tri = (v, a, b) => { const s = b - a, m = ((v % (2 * s)) + 2 * s) % (2 * s); return a + (m > s ? 2 * s - m : m); };
+      for (let i = 0; i < 5; i++) { const u = t - i * .12; marble(g, tri(u * 60, 6, 154), 114 - tri(u * 85, 0, 44), 4.5); } marble(g, 80, 113, 6);
+    }
+  };
+}
+
+/* =====================================================================
+   3) SAYFA: oyun kutuları, ses, kontrol, döngü
+   ===================================================================== */
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'fire', Enter: 'fire' };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('jeton.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('jeton.' + k, JSON.stringify(v)); } catch {} } };
+const best = store.get('rekor', {});
+let soundOn = store.get('ses', true), audio;
+
+const beep = (f, len = .08, type = 'square', slide = 0) => {
+  if (!soundOn) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    const o = audio.createOscillator(), v = audio.createGain(), n = audio.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, n); if (slide) o.frequency.linearRampToValueAtTime(Math.max(30, f + slide), n + len);
+    v.gain.setValueAtTime(.045, n); v.gain.exponentialRampToValueAtTime(.0001, n + len); o.connect(v).connect(audio.destination); o.start(n); o.stop(n + len);
+  } catch {}
+};
+
+/* Menü ve oyun kutuları */
+const list = Object.entries(GAMES);
+$('#menu').innerHTML = [['ana', { ad: 'Ana sayfa' }], ...list].map(([id, o]) => `<a href="#${id}">${o.ad}</a>`).join('');
+$('#oyunlar').innerHTML = list.map(([id, o]) => `<a class="kutu" href="#${id}"><h2>${o.ad}</h2><div class="ic"><canvas width="160" height="120" data-demo="${id}"></canvas><p>${o.kisa}</p><span class="dugme">Oyna</span></div></a>`).join('');
+const demos = [...document.querySelectorAll('[data-demo]')].map(c => ({ g: c.getContext('2d'), o: GAMES[c.dataset.demo] }));
+
+/* Oyun oturumu */
+const cv = $('#tuval'), G = cv.getContext('2d'), veil = $('#perde');
+let cur = null; /* { id, def, opt, game, score, state: hazir | oyun | dur | bitti } */
+let held = [], banner = null;
+
+const api = {
+  held: k => held.includes(k),
+  dirs: () => held.filter(k => NAMED[k]).map(k => NAMED[k]),
+  add(n) { cur.score += n; if (cur.score > (best[cur.id] || 0)) best[cur.id] = cur.score; cur.dirty = true; },
+  hud(o) { cur.extra = o; cur.dirty = true; },
+  say(s) { banner = { s, t: 1.3 }; },
+  beep,
+  end(win, { metin = '', carry } = {}) {
+    if (cur.state !== 'oyun') return;
+    cur.state = 'bitti'; held = []; store.set('rekor', best); beep(win ? 520 : 220, .5, 'triangle', win ? 500 : -120);
+    const { def, opt, id } = cur, s = def.secim, more = win && s.sonraki && opt < s.liste.length - 1, all = win && s.sonraki && !more;
+    const again = { ad: 'Tekrar oyna', is: () => open(id, opt, true) };
+    setTimeout(() => cur?.state === 'bitti' && curtain(all ? 'Oyunu bitirdin!' : win ? 'Kazandın!' : 'Oyun bitti', `${metin} Puanın ${cur.score}.`,
+      more ? [{ ad: s.sonraki, is: () => open(id, opt + 1, true, carry, cur.score) }, again] : [again, { ad: 'Ana sayfa', is: () => location.hash = '#ana' }]), 650);
+  }
+};
+
+const paintHud = () => { cur.dirty = false; $('#hud').innerHTML = Object.entries({ Puan: cur.score, ...cur.extra, Rekor: best[cur.id] || 0 }).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join(''); };
+
+const curtain = (title, body, buttons) => {
+  veil.hidden = false; $('#perde h3').textContent = title; $('#perde p').textContent = body;
+  const row = $('#perde .ic div'); row.textContent = '';
+  buttons.forEach((b, i) => { const e = document.createElement('button'); e.textContent = b.ad; e.onclick = b.is; row.append(e); });
+  row.firstChild?.focus({ preventScroll: true });
+};
+
+const play = () => { cur.state = 'oyun'; veil.hidden = true; held = []; $('#dur').textContent = 'Duraklat'; cv.focus({ preventScroll: true }); };
+const pause = () => { if (cur?.state !== 'oyun') return; cur.state = 'dur'; held = []; $('#dur').textContent = 'Devam et'; curtain('Duraklatıldı', 'Hazır olunca kaldığın yerden sürdür.', [{ ad: 'Devam et', is: play }, { ad: 'Baştan başla', is: () => open(cur.id, cur.opt, true) }]); };
+
+/* Bir oyunu belirli seçenekle kurar; now = hemen başlat */
+function open(id, opt, now, carry, score = 0) {
+  const def = GAMES[id]; opt ??= def.secim.ilk ?? 0; banner = null;
+  cur = { id, def, opt, score, extra: {}, state: 'hazir' }; cur.game = def.create(opt, api, carry);
+  cv.width = def.w; cv.height = def.h;
+  const root = $('#oyun').style; root.setProperty('--ar', def.w / def.h); root.setProperty('--w', def.w);
+  $('#ad').textContent = def.ad; $('#nasil').textContent = def.nasil; $('#secimAd').textContent = def.secim.ad; $('#dur').textContent = 'Duraklat';
+  $('#secenek').innerHTML = def.secim.liste.map((s, i) => `<button data-opt="${i}" aria-pressed="${i === opt}">${s}</button>`).join('');
+  $('#pad').hidden = !def.pad; document.querySelectorAll('.yon button').forEach(b => b.style.visibility = def.pad?.includes(b.dataset.k) ? '' : 'hidden');
+  $('.ates').textContent = def.ates || ''; $('.ates').style.visibility = def.ates ? '' : 'hidden';
+  paintHud(); cur.game.draw(G);
+  if (now) play(); else curtain(def.ad, `${def.secim.ad}: ${def.secim.liste[opt]}`, [{ ad: 'Başla', is: play }]);
+}
+
+const route = () => {
+  const id = location.hash.slice(1), on = id in GAMES;
+  $('#ana').hidden = on; $('#oyun').hidden = !on; cur = null; held = [];
+  document.querySelectorAll('#menu a').forEach(a => a.hash === '#' + (on ? id : 'ana') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  $('#rekorlar').innerHTML = list.map(([k, o]) => `<tr><td>${o.ad}</td><td>${+best[k] || 0}</td></tr>`).join('');
+  if (on) { open(id); $('#oyun').scrollIntoView(); } else scrollTo(0, 0);
+};
+
+/* Klavye */
+const press = k => { if (cur?.state !== 'oyun') return; held = [k, ...held.filter(x => x !== k)]; cur.game.press?.(k); };
+const release = k => { held = held.filter(x => x !== k); };
+addEventListener('keydown', e => {
+  if (!cur || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat) cur.state === 'dur' ? play() : pause(); return; }
+  if (e.code === 'KeyM' && !e.repeat) return toggleSound();
+  const k = KEYS[e.code]; if (!k || cur.state !== 'oyun') return;
+  if (e.target.closest?.('button,a') && k === 'fire') return;
+  e.preventDefault(); if (!e.repeat) press(k);
+});
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) release(k); });
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+/* Fare ve dokunma: tuval koordinatına çevir */
+for (const [ev, type] of [['pointerdown', 'down'], ['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'up']]) cv.addEventListener(ev, e => {
+  if (cur?.state !== 'oyun' || !cur.game.pointer) return;
+  if (type === 'down') { try { cv.setPointerCapture(e.pointerId); } catch {} }
+  const r = cv.getBoundingClientRect(); cur.game.pointer(type, (e.clientX - r.left) / r.width * cur.def.w, (e.clientY - r.top) / r.height * cur.def.h);
+});
+
+/* Ekran tuşları: parmak kaydırınca yön değişir */
+{
+  const down = new Map(), key = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#pad [data-k]')?.dataset.k;
+  const set = (e, k) => { const o = down.get(e.pointerId); if (o === k) return; if (o) release(o); if (k) { press(k); down.set(e.pointerId, k); } };
+  $('#pad').addEventListener('pointerdown', e => { e.preventDefault(); e.target.releasePointerCapture?.(e.pointerId); set(e, key(e)); });
+  $('#pad').addEventListener('pointermove', e => { if (down.has(e.pointerId)) set(e, key(e)); });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (down.has(e.pointerId)) { release(down.get(e.pointerId)); down.delete(e.pointerId); } });
+  $('#pad').addEventListener('contextmenu', e => e.preventDefault());
+}
+
+const paintSound = () => { $('#ses').textContent = soundOn ? 'Ses açık' : 'Ses kapalı'; };
+const toggleSound = () => { soundOn = !soundOn; store.set('ses', soundOn); paintSound(); };
+$('#ses').onclick = () => { toggleSound(); if (cur?.state === 'oyun') cv.focus({ preventScroll: true }); };
+$('#dur').onclick = () => { if (cur?.state === 'dur') play(); else pause(); };
+$('#secenek').onclick = e => { const b = e.target.closest('[data-opt]'); if (b) open(cur.id, +b.dataset.opt); };
+paintSound();
+
+/* Ana döngü: oyun mantığı saniyede sabit 60 adım, çizim ekran hızında */
+const STEP = 1 / 60; let last = 0, acc = 0, demoT = 0, painted = false;
+const frame = now => {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  if (!cur) {
+    if (REDUCED && painted) return;
+    if ((demoT += dt) % .1 < dt || !painted) for (const d of demos) { d.g.save(); d.o.demo(d.g, REDUCED ? 2.2 : demoT + 1); d.g.restore(); }
+    painted = true; return;
+  }
+  if (cur.state === 'oyun') { acc += dt; while (acc >= STEP && cur.state === 'oyun') { acc -= STEP; cur.game.update(STEP); if (banner && (banner.t -= STEP) <= 0) banner = null; } }
+  if (cur.dirty) paintHud();
+  cur.game.draw(G);
+  if (banner) text(G, banner.s, cur.def.w / 2, cur.def.h * .42, 34, '#fff1dc');
+};
+addEventListener('hashchange', route); route(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
